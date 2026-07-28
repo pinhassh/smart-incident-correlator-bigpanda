@@ -41,7 +41,12 @@ curl -s localhost:3000/api/v1/stats
 # {"totalAlerts":50,"totalIncidents":19,"reductionRate":0.62,...}
 
 # payment-api is not a top-level incident — it was merged into its root cause
-curl -s 'localhost:3000/api/v1/incidents?limit=500' | grep -c payment-api   # 0
+curl -s 'localhost:3000/api/v1/incidents?limit=500' \
+  | grep -o '"service":"payment-api"' | wc -l                   # 0
+
+# it appears only as the blast radius of the incident that swallowed it
+curl -s 'localhost:3000/api/v1/incidents?service=fraud-check' \
+  | grep -o '"impactedServices":\["payment-api"\]'              # 1
 ```
 
 ### Replay it as a live stream
