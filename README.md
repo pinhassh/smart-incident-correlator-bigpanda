@@ -20,13 +20,22 @@ OutOfMemoryError that caused them, and the console shows you why.
 ```bash
 docker compose up -d     # PostgreSQL 16 on localhost:5432
 npm install              # both workspaces
-cp .env.example .env     # Copy-Item .env.example .env  on Windows PowerShell
-npm run setup            # apply migrations, generate the client, load the sample data
 npm run dev              # API on :3000, console on :5173
 ```
 
-Then open <http://localhost:5173>. No API keys, no accounts, nothing else to configure — the
-defaults in `.env.example` line up with `docker-compose.yml`.
+Then open <http://localhost:5173>. **The 50 sample alerts are already there** — no seeding step,
+no API keys, no accounts, nothing to configure.
+
+`npm run dev` does the setup itself: it creates `.env` from `.env.example` if you have none
+(the defaults match `docker-compose.yml`), applies migrations, generates the Prisma client, and
+loads `data/sample_alerts.json` on boot whenever the database is empty. Run it against a fresh
+clone and an empty volume and you get a populated console.
+
+To reload the data by hand at any point — after `npm test`, say, which clears the database:
+
+```bash
+npm run seed             # idempotent; running it twice changes nothing
+```
 
 | Where                            | What                                    |
 | -------------------------------- | --------------------------------------- |
@@ -149,16 +158,16 @@ docs/        architecture, correlation, api, testing-and-observability
 
 | Command                                  | What it does                                                 |
 | ---------------------------------------- | ------------------------------------------------------------ |
-| `npm run setup`                          | Migrate, generate the Prisma client, load the sample data    |
-| `npm run dev`                            | API and console together                                     |
+| `npm run dev`                            | Everything: env, migrations, client, then API and console    |
+| `npm run setup`                          | The same preparation, without starting the servers           |
 | `npm test`                               | Every suite — unit, integration, e2e, component              |
 | `npm run simulate`                       | Replay the sample over HTTP (`-- --shuffle --duplicate 0.2`) |
 | `npm run seed`                           | Load `data/sample_alerts.json`. Safe to run twice.           |
 | `npm run build` / `lint` / `format`      | Build, lint, format                                          |
 | `npm run db:up` / `db:down` / `db:reset` | PostgreSQL container                                         |
 
-> `npm test` runs against the local database and clears it. Run `npm run seed` afterwards
-> before demoing.
+> `npm test` runs against the local database and clears it. Restart `npm run dev`, or run
+> `npm run seed`, to get the sample data back.
 
 ---
 

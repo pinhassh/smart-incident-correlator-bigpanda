@@ -22,10 +22,14 @@ A take-home exercise: reduce ~50 raw monitoring alerts into 19 incidents. Read
 ## Getting it running
 
 ```bash
-docker compose up -d && npm install && cp .env.example .env && npm run setup && npm run dev
+docker compose up -d && npm install && npm run dev
 ```
 
-`npm test` clears the local database — re-run `npm run seed` before demoing.
+`npm run dev` has a `predev` hook that creates `.env` from `.env.example` if missing, applies
+migrations and generates the Prisma client; `AUTO_SEED` then loads `data/sample_alerts.json` on
+boot whenever the database is empty. A fresh clone against an empty volume comes up populated.
+
+`npm test` clears the local database — restart `npm run dev` or run `npm run seed` to refill.
 
 ## Things that will trip you up
 
