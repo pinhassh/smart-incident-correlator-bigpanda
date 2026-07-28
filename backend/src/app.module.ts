@@ -8,6 +8,7 @@ import configuration from './config/configuration';
 import { validateEnvironment } from './config/env.validation';
 import { AlertsModule } from './alerts/alerts.module';
 import { CorrelationModule } from './correlation/correlation.module';
+import { EnrichmentModule } from './enrichment/enrichment.module';
 import { HealthController } from './health/health.controller';
 import { IncidentsModule } from './incidents/incidents.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -36,6 +37,7 @@ import { SeedingModule } from './seeding/seeding.module';
     CorrelationModule,
     AlertsModule,
     IncidentsModule,
+    EnrichmentModule,
     SeedingModule,
   ],
   controllers: [HealthController],
