@@ -55,7 +55,7 @@ const RULE_REGISTRY: Record<string, () => CorrelationRule> = {
   'entity-burst': () => new EntityBurstRule(),
 };
 
-const DEFAULT_RULES = 'fingerprint-window,dependency-merge,entity-burst';
+const DEFAULT_RULES = ['fingerprint-window', 'dependency-merge', 'entity-burst'];
 const DEFAULT_WINDOW_MINUTES = 10;
 const DEFAULT_ENTITY_BURST_THRESHOLD = 3;
 
@@ -93,11 +93,11 @@ export class CorrelationService {
     config: ConfigService,
   ) {
     this.windowMs =
-      Number(config.get('CORRELATION_WINDOW_MINUTES') ?? DEFAULT_WINDOW_MINUTES) * 60_000;
+      Number(config.get('correlation.windowMinutes') ?? DEFAULT_WINDOW_MINUTES) * 60_000;
     this.entityBurstThreshold = Number(
-      config.get('ENTITY_BURST_THRESHOLD') ?? DEFAULT_ENTITY_BURST_THRESHOLD,
+      config.get('correlation.entityBurstThreshold') ?? DEFAULT_ENTITY_BURST_THRESHOLD,
     );
-    this.rules = buildRules(String(config.get('CORRELATION_RULES') ?? DEFAULT_RULES));
+    this.rules = buildRules(config.get<string[]>('correlation.rules') ?? DEFAULT_RULES);
 
     this.logger.log(
       `Correlation pipeline: [${this.rules.map((r) => r.name).join(' -> ')}], ` +
@@ -468,9 +468,8 @@ export function normalizeAlert(input: RawAlertInput): NormalizedAlert {
 }
 
 /** Instantiates the pipeline named by `CORRELATION_RULES`. */
-function buildRules(configured: string): CorrelationRule[] {
-  const names = configured
-    .split(',')
+function buildRules(configured: string[] | string): CorrelationRule[] {
+  const names = (Array.isArray(configured) ? configured : configured.split(','))
     .map((name) => name.trim())
     .filter((name) => name.length > 0);
 
