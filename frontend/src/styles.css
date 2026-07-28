@@ -1,9 +1,14 @@
 /*
- * NOC-console design tokens.
+ * NOC-console design tokens and component styles.
  *
  * Dark, high-contrast, monospace for identifiers and timestamps — the visual
- * language on-call engineers already read. Component styles are layered on top
- * of these tokens as the console is built out.
+ * language on-call engineers already read.
+ *
+ * Severity is a status scale, not a series palette: the three colours have
+ * reserved meaning, are never reused for anything else, and always ship
+ * alongside a glyph and a text label so nothing is encoded by colour alone.
+ * Each was checked for WCAG contrast against both surfaces below; --sev-info
+ * was lightened from #6e7681 to clear 4.5:1 on the raised surface.
  */
 :root {
   --bg: #0d1117;
@@ -14,12 +19,14 @@
   --text-muted: #8b949e;
   --accent: #4493f8;
 
-  --sev-critical: #f85149;
-  --sev-warning: #d29922;
-  --sev-info: #6e7681;
+  --sev-critical: #f85149; /* 5.16:1 on --bg-raised */
+  --sev-warning: #d29922; /* 6.85:1 */
+  --sev-info: #7d8590; /* 4.64:1 */
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius: 6px;
 }
 
 * {
@@ -36,19 +43,645 @@ body {
 }
 
 .app-shell {
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 24px;
 }
 
-.app-shell h1 {
+.app-header h1 {
   margin: 0 0 4px;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
+.subtitle,
+.muted {
+  color: var(--text-muted);
+}
+
 .subtitle {
   margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.numeric {
+  text-align: right;
+}
+
+/* Available to screen readers, absent from the visual layout. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Stats bar ---------------------------------------------------------- */
+
+.stats-bar {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) 2fr;
+  gap: 24px;
+  align-items: center;
+  margin: 20px 0;
+  padding: 20px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.hero-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 48px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  /* Tabular figures keep the two numbers optically aligned. */
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-from {
   color: var(--text-muted);
+}
+
+.hero-arrow {
+  font-size: 28px;
+  color: var(--text-muted);
+}
+
+.hero-to {
+  color: var(--text);
+}
+
+.hero-label {
+  margin: 4px 0 14px;
+  color: var(--text-muted);
+}
+
+/* Meter, not a pie: one ratio against a limit, both parts on one baseline. */
+.meter {
+  height: 8px;
+  background: var(--bg-hover);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.meter-caption {
+  margin: 8px 0 0;
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stat-tile {
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  /* The value stays in text ink; the dot beside the label carries identity. */
+  color: var(--text);
+}
+
+.tone-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.tone-critical {
+  background: var(--sev-critical);
+}
+.tone-warning {
+  background: var(--sev-warning);
+}
+.tone-info {
+  background: var(--sev-info);
+}
+
+/* --- Layout ------------------------------------------------------------- */
+
+.console-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.console-body:has(.detail-panel) {
+  grid-template-columns: 220px minmax(0, 1fr) minmax(420px, 38%);
+}
+
+/* --- Filter rail -------------------------------------------------------- */
+
+.filter-rail {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter-label {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filter-input {
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filter-toggle,
+.filter-clear {
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-toggle:hover,
+.filter-clear:hover {
+  background: var(--bg-hover);
+}
+
+.filter-count {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Incident table ----------------------------------------------------- */
+
+.incident-table,
+.alert-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.incident-table th,
+.alert-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border);
+}
+
+.incident-table td,
+.alert-table td {
+  padding: 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.incident-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.incident-table tr.row-selected {
+  background: var(--bg-hover);
+  /* Selection is a left rule rather than a fill, so it never competes with
+     the severity colour in the first cell. */
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.row-title {
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.row-reason,
+.row-rootcause {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.row-rootcause {
+  color: var(--accent);
+}
+
+.host-cell {
+  max-width: 160px;
+}
+
+.rule-chip,
+.action-chip {
+  flex: none;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-muted);
+}
+
+.action-created {
+  color: var(--text);
+}
+.action-attached {
+  color: var(--accent);
+}
+.action-merged {
+  color: var(--sev-warning);
+}
+
+.count-badge {
+  display: inline-block;
+  min-width: 28px;
+  padding: 1px 6px;
+  background: var(--bg-hover);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* --- Severity ----------------------------------------------------------- */
+
+.severity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.severity-glyph {
+  font-size: 9px;
+}
+
+.severity-critical {
+  color: var(--sev-critical);
+}
+.severity-warning {
+  color: var(--sev-warning);
+}
+.severity-info {
+  color: var(--sev-info);
+}
+
+/* --- Alert timeline ----------------------------------------------------- */
+
+.timeline {
+  position: relative;
+  height: 22px;
+  margin: 8px 0 16px;
+}
+
+.timeline-compact {
+  height: 14px;
+  margin: 6px 0 0;
+}
+
+.timeline-track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  transform: translateY(-50%);
+}
+
+.timeline-tick {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  /* A surface ring keeps overlapping ticks countable when alerts bunch up. */
+  box-shadow: 0 0 0 2px var(--bg-raised);
+}
+
+.timeline-tick.severity-critical {
+  background: var(--sev-critical);
+}
+.timeline-tick.severity-warning {
+  background: var(--sev-warning);
+}
+.timeline-tick.severity-info {
+  background: var(--sev-info);
+}
+
+/* --- Detail panel ------------------------------------------------------- */
+
+.detail-panel {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.detail-header h2 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.detail-close {
+  flex: none;
+  padding: 4px 8px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.detail-close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  padding: 6px 10px;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab-active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tab-panel h4 {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.detail-reason {
+  margin: 0;
+  padding: 10px;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+
+/* --- Key/value lists ---------------------------------------------------- */
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.kv dd {
+  margin: 0;
+}
+
+.kv-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+
+.kv-pair {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+}
+
+/* --- Evidence ----------------------------------------------------------- */
+
+.evidence-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.evidence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence-entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-reason {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.merge-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.merge-node {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.merge-child {
+  margin-left: 20px;
+  border-left: 2px solid var(--sev-warning);
+}
+
+.merge-role {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+/* --- States ------------------------------------------------------------- */
+
+.panel,
+.state-empty,
+.state-error,
+.state-loading {
+  padding: 24px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.state-error {
+  border-left: 3px solid var(--sev-critical);
+}
+
+.state-empty p,
+.state-error p {
+  margin: 6px 0 0;
+}
+
+code {
+  padding: 1px 4px;
+  background: var(--bg);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* --- Narrow screens ----------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .stats-bar,
+  .console-body,
+  .console-body:has(.detail-panel) {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-rail,
+  .detail-panel {
+    position: static;
+    max-height: none;
+  }
 }
