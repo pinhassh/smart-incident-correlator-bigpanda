@@ -127,6 +127,19 @@ model Incident {
   mergedInto     Incident?  @relation("IncidentMerge", fields: [mergedIntoId], references: [id])
   mergedChildren Incident[] @relation("IncidentMerge")
 
+  /// Optional AI enrichment, written only by POST /incidents/:id/enrich.
+  ///
+  /// Persisted rather than generated per request: the summary describes an
+  /// incident that no longer changes once closed, and re-deriving it on every
+  /// page load would spend money and add latency for an identical answer.
+  /// All null when enrichment has never been run, which is the default.
+  aiSummary           String?
+  aiProbableRootCause String?
+  aiSuggestedActions  String[]
+  /// Which model produced the summary, so a stale one is identifiable later.
+  aiModel       String?
+  aiGeneratedAt DateTime?
+
   alerts    Alert[]
   decisions CorrelationDecision[]
 
