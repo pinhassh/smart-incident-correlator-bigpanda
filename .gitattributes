@@ -1,0 +1,6 @@
+# Normalise line endings so the repository is identical on Windows, macOS and
+# Linux. Reviewers should not see a diff caused purely by CRLF.
+* text=auto eol=lf
+
+# Generated — collapse in diffs and reviews.
+package-lock.json linguist-generated=true -diff
