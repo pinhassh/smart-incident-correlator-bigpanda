@@ -14,6 +14,16 @@ generator client {
   output   = "./generated/client"
 }
 
+// This project pins Prisma 6 (see backend/package.json), where `url` here is the
+// correct and only syntax. A current Prisma VS Code extension follows Prisma 7
+// rules and will flag this line as unsupported — that warning does not apply to
+// the installed toolchain. `prisma validate` accepts this schema.
+//
+// Prisma 7 moves the connection URL into prisma.config.ts and requires a driver
+// adapter on the PrismaClient constructor. That is a deliberate non-upgrade: the
+// concurrency guarantee in CorrelationService depends on a unique violation
+// surfacing as PrismaClientKnownRequestError P2002, and re-validating that
+// behaviour through an adapter was not worth the risk for this exercise.
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
