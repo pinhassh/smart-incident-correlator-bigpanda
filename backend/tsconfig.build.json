@@ -1,4 +1,8 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
+  // `scripts/` is excluded on purpose. Those files import from `src/`, so
+  // including them would widen the computed rootDir from `src` to the package
+  // root and emit `dist/src/main.js` instead of `dist/main.js`, breaking
+  // `start:prod`. They are developer tooling and run through ts-node.
+  "exclude": ["node_modules", "dist", "test", "scripts", "**/*spec.ts"]
 }

@@ -6,17 +6,20 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { LoggingModule } from './common/logging/logging.module';
 import configuration from './config/configuration';
 import { validateEnvironment } from './config/env.validation';
+import { AlertsModule } from './alerts/alerts.module';
 import { CorrelationModule } from './correlation/correlation.module';
 import { HealthController } from './health/health.controller';
+import { IncidentsModule } from './incidents/incidents.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SeedingModule } from './seeding/seeding.module';
 
 /**
  * Root module.
  *
- * Feature modules (alerts, incidents, enrichment) are registered here as they
- * are built out. Currently wired: validated configuration, structured logging,
- * global error handling, database access, the correlation engine, and the
- * health probe.
+ * Feature modules are registered here as they are built out. Currently wired:
+ * validated configuration, structured logging, global error handling, database
+ * access, the correlation engine, ingest and read APIs, optional bootstrap
+ * seeding, and the health probe.
  */
 @Module({
   imports: [
@@ -31,6 +34,9 @@ import { PrismaModule } from './prisma/prisma.module';
     LoggingModule,
     PrismaModule,
     CorrelationModule,
+    AlertsModule,
+    IncidentsModule,
+    SeedingModule,
   ],
   controllers: [HealthController],
   providers: [
