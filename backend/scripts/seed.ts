@@ -4,6 +4,13 @@ import { AppModule } from '../src/app.module';
 import { IncidentsService } from '../src/incidents/incidents.service';
 import { SeedingService } from '../src/seeding/seeding.service';
 
+// This process seeds explicitly, so the bootstrap hook must not do it first.
+// Without this, AUTO_SEED=true would load the file during module init and the
+// explicit pass below would report "0 new, 50 already present" immediately
+// after a reset -- true of the second load, and thoroughly misleading. Set
+// before the context is created so `configuration()` reads it.
+process.env.AUTO_SEED = 'false';
+
 /**
  * Loads `data/sample_alerts.json` directly, without a running server.
  *
