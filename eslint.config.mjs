@@ -20,7 +20,15 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          // Allows the standard "omit a key" idiom: const { secret, ...rest } = obj
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
   {
