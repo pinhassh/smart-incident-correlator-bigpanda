@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CorrelationService, normalizeAlert } from './correlation.service';
 
 /** Minimal ConfigService stand-in; the engine only ever reads three keys. */
-function configWith(values: Record<string, string>): ConfigService {
+function configWith(values: Record<string, unknown>): ConfigService {
   return { get: (key: string) => values[key] } as unknown as ConfigService;
 }
 
@@ -55,7 +55,7 @@ describe('CorrelationService configuration', () => {
   it('builds the pipeline named by CORRELATION_RULES, in order', () => {
     const service = new CorrelationService(
       NO_DATABASE,
-      configWith({ CORRELATION_RULES: 'fingerprint-window,dependency-merge' }),
+      configWith({ 'correlation.rules': ['fingerprint-window', 'dependency-merge'] }),
     );
 
     expect(service.ruleNames).toEqual(['fingerprint-window', 'dependency-merge']);
@@ -64,7 +64,7 @@ describe('CorrelationService configuration', () => {
   it('lets a rule be disabled by removing it from the list', () => {
     const service = new CorrelationService(
       NO_DATABASE,
-      configWith({ CORRELATION_RULES: 'fingerprint-window' }),
+      configWith({ 'correlation.rules': ['fingerprint-window'] }),
     );
 
     expect(service.ruleNames).toEqual(['fingerprint-window']);
@@ -80,7 +80,7 @@ describe('CorrelationService configuration', () => {
   it('reads the window from configuration', () => {
     const service = new CorrelationService(
       NO_DATABASE,
-      configWith({ CORRELATION_WINDOW_MINUTES: '3' }),
+      configWith({ 'correlation.windowMinutes': 3 }),
     );
 
     expect(service.windowSeconds).toBe(180);
@@ -89,14 +89,15 @@ describe('CorrelationService configuration', () => {
   it('fails fast on an unknown rule name rather than silently skipping it', () => {
     // A typo in CORRELATION_RULES must not quietly disable correlation.
     expect(
-      () => new CorrelationService(NO_DATABASE, configWith({ CORRELATION_RULES: 'fingerprint' })),
+      () =>
+        new CorrelationService(NO_DATABASE, configWith({ 'correlation.rules': ['fingerprint'] })),
     ).toThrow(/Unknown correlation rule "fingerprint"/);
   });
 
-  it('tolerates padding and empty entries in the list', () => {
+  it('tolerates a raw comma-separated string with padding and empty entries', () => {
     const service = new CorrelationService(
       NO_DATABASE,
-      configWith({ CORRELATION_RULES: ' fingerprint-window , , dependency-merge ' }),
+      configWith({ 'correlation.rules': ' fingerprint-window , , dependency-merge ' }),
     );
 
     expect(service.ruleNames).toEqual(['fingerprint-window', 'dependency-merge']);

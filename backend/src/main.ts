@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
 
@@ -13,7 +15,14 @@ import { AppModule } from './app.module';
  * knowing the API version.
  */
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // Buffered so the lines logged during module initialisation are replayed
+  // through pino once it exists, instead of being printed in a second format.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+
+  // Routes Nest's own Logger through pino, so framework output and application
+  // output share one format and one request id.
+  app.useLogger(app.get(Logger));
+  app.flushLogs();
 
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   app.enableCors({ origin: true });
@@ -25,10 +34,15 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const port = Number(process.env.PORT ?? 3000);
+  // Lets `docker stop` and Ctrl+C run onModuleDestroy, which closes the
+  // database connection instead of dropping it.
+  app.enableShutdownHooks();
+
+  const config = app.get(ConfigService);
+  const port = config.get<number>('port') ?? 3000;
   await app.listen(port);
 
-  new Logger('Bootstrap').log(`Collector API listening on http://localhost:${port}`);
+  app.get(Logger).log(`Collector API listening on http://localhost:${port}`);
 }
 
 void bootstrap();
