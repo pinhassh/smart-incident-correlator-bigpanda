@@ -1,0 +1,170 @@
+// Alert Noise Reducer — data model.
+//
+// Three tables carry the whole domain:
+//   Alert                — the raw events pushed in by monitoring agents.
+//   Incident             — the correlated groups the UI actually shows.
+//   CorrelationDecision  — the audit trail explaining every grouping choice.
+//
+// One index this file cannot express is added as raw SQL in the initial
+// migration: the partial UNIQUE index that allows only one OPEN incident per
+// fingerprint. See prisma/migrations/*/migration.sql.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Alert severity as reported by the source monitoring system.
+/// Ordering matters: an incident carries the maximum severity of its members.
+enum Severity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+/// Lifecycle of an incident. Only OPEN incidents are candidates for
+/// correlation, which is what keeps per-alert work bounded.
+enum IncidentStatus {
+  OPEN
+  CLOSED
+}
+
+/// A single raw monitoring event, stored exactly as received plus the
+/// fingerprint derived from it.
+model Alert {
+  /// Natural key supplied by the source (e.g. "evt-0001"), not a generated id.
+  /// This is what makes ingestion idempotent under at-least-once delivery:
+  /// redelivering the same event is an upsert onto the same row.
+  id String @id
+
+  /// Event time from the source. Every correlation window is measured against
+  /// this value, never against wall-clock time.
+  timestamp DateTime
+
+  host    String
+  service String
+
+  severity Severity
+  message  String
+
+  /// Free-form labels, e.g. "env:prod" or "dependency:fraud-check".
+  /// Queried with array containment, which is what the GIN index serves.
+  tags String[]
+
+  /// sha1(service + '|' + normalize(message)) truncated to 16 chars.
+  /// Computed at ingest so grouping never has to re-derive it.
+  fingerprint String
+
+  /// Server-side arrival time. Differs from `timestamp` for replayed or
+  /// out-of-order deliveries, so both are kept.
+  receivedAt DateTime @default(now())
+
+  /// The incident this alert was filed under. Null only while an alert is
+  /// mid-ingest; correlation assigns it before the transaction commits.
+  incidentId String?
+  incident   Incident? @relation(fields: [incidentId], references: [id])
+
+  /// Roll-up of an incident's alerts.
+  @@index([incidentId])
+  /// The correlation lookup: same fingerprint, ordered by time.
+  @@index([fingerprint, timestamp])
+  /// Dependency rule lookups, which are scoped by service and time.
+  @@index([service, timestamp])
+  /// Tag containment (tags @> ARRAY['dependency:fraud-check']) for the
+  /// dependency-merge rule. A B-tree cannot serve that; GIN indexes the array
+  /// elements themselves.
+  @@index([tags(ops: ArrayOps)], type: Gin)
+}
+
+/// A correlated group of alerts — the unit the console displays.
+///
+/// Counters (`alertCount`, `hosts`, `severity`) are denormalised onto the row
+/// so listing incidents never has to scan the alert table.
+model Incident {
+  id String @id @default(uuid())
+
+  /// Shared fingerprint of the member alerts. Not unique on its own: a
+  /// fingerprint may recur over time as separate incidents.
+  fingerprint String
+
+  service String
+  title   String
+
+  status IncidentStatus @default(OPEN)
+
+  /// Maximum severity across member alerts.
+  severity Severity
+
+  /// Event-time bounds of the member alerts. `lastSeen` is the anchor the
+  /// rolling correlation window is measured from.
+  firstSeen DateTime
+  lastSeen  DateTime
+
+  /// Denormalised count of directly attached alerts. Excludes alerts belonging
+  /// to merged children; those are rolled up at read time.
+  alertCount Int @default(0)
+
+  /// Distinct hosts seen in this incident. A multi-host incident is the signal
+  /// that a service, not a machine, is failing.
+  hosts String[]
+
+  /// Which rule in the pipeline created this incident.
+  triggeredByRule String
+
+  /// Human-readable justification rendered directly in the UI.
+  correlationReason String
+
+  /// Set when this incident was folded into a root-cause incident. The alerts
+  /// are deliberately left in place: merging stays O(1) and the symptom/cause
+  /// structure survives for the UI. Depth is capped at one level — a merge
+  /// target is resolved to its own root before being assigned.
+  mergedIntoId   String?
+  mergedInto     Incident?  @relation("IncidentMerge", fields: [mergedIntoId], references: [id])
+  mergedChildren Incident[] @relation("IncidentMerge")
+
+  alerts    Alert[]
+  decisions CorrelationDecision[]
+
+  /// The hot path: find the open incident for a fingerprint, newest first.
+  @@index([status, fingerprint, lastSeen])
+  /// Roll-up of merged children onto their root.
+  @@index([mergedIntoId])
+}
+
+/// One recorded correlation decision — the evidence trail behind an incident.
+///
+/// Written for every ingested alert, so the console can answer "why is this
+/// alert here?" without re-running the engine.
+model CorrelationDecision {
+  id String @id @default(uuid())
+
+  /// The alert being decided on. Intentionally not a foreign key: decisions are
+  /// an append-only log and must survive independently of the alert row.
+  alertId String
+
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id])
+
+  /// Name of the rule that produced the decision, e.g. "fingerprint-window".
+  rule String
+
+  /// CREATED | ATTACHED | MERGED.
+  action String
+
+  /// Human-readable explanation shown in the Correlation Evidence panel.
+  reason String
+
+  /// Machine-readable context: fingerprint, normalizedMessage, gapSeconds,
+  /// matchedTag. Kept as JSON because the shape varies per rule.
+  details Json
+
+  createdAt DateTime @default(now())
+
+  /// Evidence is always read per incident in chronological order.
+  @@index([incidentId, createdAt])
+}
