@@ -46,15 +46,21 @@ describe('Collector API (e2e)', () => {
     prisma = app.get(PrismaService);
   }, 60_000);
 
+  /** Leaves no rows behind for the next test, suite or demo. */
+  const truncate = () =>
+    prisma.$executeRawUnsafe(
+      'TRUNCATE "CorrelationDecision", "Alert", "Incident" RESTART IDENTITY CASCADE',
+    );
+
   afterAll(async () => {
+    // `npm test` must not leave rows behind: the README tells a reviewer to run
+    // `npm run seed` afterwards, and stray rows from the concurrency test would
+    // silently turn the headline 19 incidents into 20.
+    await truncate();
     await app.close();
   });
 
-  beforeEach(async () => {
-    await prisma.$executeRawUnsafe(
-      'TRUNCATE "CorrelationDecision", "Alert", "Incident" RESTART IDENTITY CASCADE',
-    );
-  });
+  beforeEach(truncate);
 
   const api = () => request(app.getHttpServer());
 
