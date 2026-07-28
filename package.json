@@ -1,0 +1,33 @@
+{
+  "name": "smart-incident-correlator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alert Noise Reducer - correlates raw monitoring alerts into a small set of incidents.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run -w backend start:dev\" \"npm run -w frontend dev\"",
+    "build": "npm run -w backend build && npm run -w frontend build",
+    "test": "npm run -w backend test && npm run -w frontend test",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript-eslint": "^8.18.0"
+  }
+}
