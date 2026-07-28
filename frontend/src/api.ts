@@ -1,5 +1,6 @@
 import type {
   CorrelationStats,
+  EnrichmentResult,
   EvidenceEntry,
   IncidentDetail,
   IncidentFilters,
@@ -88,3 +89,16 @@ export const fetchIncident = (id: string): Promise<IncidentDetail> =>
 /** Fetches the correlation decision trail for an incident. */
 export const fetchEvidence = (id: string): Promise<EvidenceEntry[]> =>
   request<EvidenceEntry[]>(`/incidents/${encodeURIComponent(id)}/evidence`);
+
+/**
+ * Requests an AI analysis of an incident.
+ *
+ * Rejects with a 503 `ApiError` when enrichment is switched off, which is the
+ * default and what the console renders as the disabled state.
+ */
+export const enrichIncident = (id: string, force = false): Promise<EnrichmentResult> =>
+  request<EnrichmentResult>(`/incidents/${encodeURIComponent(id)}/enrich`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ force }),
+  });

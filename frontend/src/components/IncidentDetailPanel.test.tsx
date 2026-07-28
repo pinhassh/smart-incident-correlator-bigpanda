@@ -14,6 +14,7 @@ function renderPanel(overrides: Partial<Parameters<typeof IncidentDetailPanel>[0
       evidence={evidenceTrail()}
       loading={false}
       error={null}
+      aiEnabled={false}
       onClose={noop}
       {...overrides}
     />,
@@ -72,7 +73,7 @@ describe('IncidentDetailPanel', () => {
     await userEvent.click(screen.getByRole('tab', { name: /ai analysis/i }));
 
     expect(screen.getByText(/AI analysis is disabled/)).toBeInTheDocument();
-    expect(screen.getByText(/Correlation is deterministic/)).toBeInTheDocument();
+    expect(screen.getByText(/never calls a model/)).toBeInTheDocument();
   });
 
   it('renders the alert arrival timeline', () => {

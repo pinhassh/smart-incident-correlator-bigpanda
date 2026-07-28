@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { Alert, EvidenceEntry, IncidentDetail } from '../types';
+import AiAnalysis from './AiAnalysis';
 import AlertTimeline from './AlertTimeline';
 import CorrelationEvidence from './CorrelationEvidence';
 import SeverityBadge from './SeverityBadge';
@@ -19,6 +20,8 @@ interface Props {
   evidence: EvidenceEntry[];
   loading: boolean;
   error: string | null;
+  /** From `GET /stats` — whether the server can run enrichment at all. */
+  aiEnabled: boolean;
   onClose: () => void;
 }
 
@@ -40,6 +43,7 @@ export default function IncidentDetailPanel({
   evidence,
   loading,
   error,
+  aiEnabled,
   onClose,
 }: Props) {
   const [tab, setTab] = useState<Tab>('overview');
@@ -112,7 +116,7 @@ export default function IncidentDetailPanel({
                 error={null}
               />
             )}
-            {tab === 'ai' && <AiAnalysis />}
+            {tab === 'ai' && <AiAnalysis incident={incident} enabled={aiEnabled} />}
           </div>
         </>
       )}
@@ -197,24 +201,5 @@ function RawAlerts({ incident }: { incident: IncidentDetail }) {
         ))}
       </tbody>
     </table>
-  );
-}
-
-/**
- * Placeholder for the optional enrichment module.
- *
- * Correlation is fully deterministic and never calls a model, so the console
- * has to work with AI switched off -- which is how a reviewer will run it.
- */
-function AiAnalysis() {
-  return (
-    <div className="state-empty">
-      <strong>AI analysis is disabled.</strong>
-      <p className="muted">
-        Correlation is deterministic and never calls a model. Optional enrichment adds a
-        human-readable summary when <code>ENRICHMENT_ENABLED=true</code> and an{' '}
-        <code>ANTHROPIC_API_KEY</code> is present.
-      </p>
-    </div>
   );
 }

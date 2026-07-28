@@ -66,6 +66,11 @@ export function aRootCauseIncident(): IncidentDetail {
       isRootCause: true,
       correlationReason: 'payment-api is reporting failures tagged "dependency:fraud-check".',
     }),
+    aiSummary: null,
+    aiProbableRootCause: null,
+    aiSuggestedActions: [],
+    aiModel: null,
+    aiGeneratedAt: null,
     alerts: [
       anAlert({
         id: 'evt-0024',
@@ -138,6 +143,7 @@ export function someStats(overrides: Partial<CorrelationStats> = {}): Correlatio
     mergedIncidents: 1,
     correlationWindowSeconds: 600,
     activeRules: ['fingerprint-window', 'dependency-merge', 'entity-burst'],
+    aiEnrichmentEnabled: false,
     ...overrides,
   };
 }

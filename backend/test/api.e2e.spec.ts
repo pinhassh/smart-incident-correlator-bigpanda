@@ -288,6 +288,27 @@ describe('Collector API (e2e)', () => {
       expect(response.body).not.toHaveProperty('stack');
     });
 
+    it('returns 503 with an explanation when AI enrichment is disabled', async () => {
+      // This is the path a reviewer with no API key hits. The endpoint must
+      // exist and say why it cannot serve, rather than 404 as if the incident
+      // were missing.
+      await api().post('/api/v1/alerts').set('authorization', auth).send(anAlert()).expect(201);
+
+      const list = await api().get('/api/v1/incidents').expect(200);
+      const response = await api()
+        .post(`/api/v1/incidents/${list.body.incidents[0].id}/enrich`)
+        .send({})
+        .expect(503);
+
+      expect(response.body.message).toMatch(/ENRICHMENT_ENABLED/);
+      expect(response.body.requestId).toEqual(expect.any(String));
+    });
+
+    it('reports that enrichment is off in the stats payload', async () => {
+      const response = await api().get('/api/v1/stats').expect(200);
+      expect(response.body.aiEnrichmentEnabled).toBe(false);
+    });
+
     it('serves the health probe outside the version prefix', async () => {
       const response = await api().get('/health').expect(200);
       expect(response.body).toMatchObject({ status: 'ok', checks: { database: 'up' } });

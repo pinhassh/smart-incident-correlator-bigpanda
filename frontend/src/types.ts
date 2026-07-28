@@ -46,10 +46,30 @@ export interface MergedChild extends IncidentSummary {
   alerts: Alert[];
 }
 
+/** The stored AI analysis; all null until enrichment has been run. */
+export interface IncidentAiAnalysis {
+  aiSummary: string | null;
+  aiProbableRootCause: string | null;
+  aiSuggestedActions: string[];
+  aiModel: string | null;
+  aiGeneratedAt: string | null;
+}
+
 /** An incident with everything the detail panel shows. */
-export interface IncidentDetail extends IncidentSummary {
+export interface IncidentDetail extends IncidentSummary, IncidentAiAnalysis {
   alerts: Alert[];
   mergedChildren: MergedChild[];
+}
+
+/** Response of `POST /incidents/:id/enrich`. */
+export interface EnrichmentResult {
+  incidentId: string;
+  summary: string;
+  probableRootCause: string;
+  suggestedActions: string[];
+  model: string;
+  generatedAt: string;
+  cached: boolean;
 }
 
 /** One correlation decision from the audit trail. */
@@ -74,6 +94,8 @@ export interface CorrelationStats {
   mergedIncidents: number;
   correlationWindowSeconds: number;
   activeRules: string[];
+  /** Whether the enrich endpoint can serve requests. */
+  aiEnrichmentEnabled: boolean;
 }
 
 /** Filters bound to the query string of `GET /incidents`. */

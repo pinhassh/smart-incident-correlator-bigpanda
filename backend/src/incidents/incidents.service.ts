@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { Alert, Prisma, Severity } from '../../prisma/generated/client';
 import { CorrelationService } from '../correlation/correlation.service';
@@ -35,8 +36,17 @@ export interface MergedChildDetail extends IncidentSummary {
   alerts: Alert[];
 }
 
+/** The stored AI analysis, all null until enrichment is run. */
+export interface IncidentAiAnalysis {
+  aiSummary: string | null;
+  aiProbableRootCause: string | null;
+  aiSuggestedActions: string[];
+  aiModel: string | null;
+  aiGeneratedAt: Date | null;
+}
+
 /** Everything the drill-down panel shows. */
-export interface IncidentDetail extends IncidentSummary {
+export interface IncidentDetail extends IncidentSummary, IncidentAiAnalysis {
   alerts: Alert[];
   mergedChildren: MergedChildDetail[];
 }
@@ -52,6 +62,8 @@ export interface CorrelationStats {
   mergedIncidents: number;
   correlationWindowSeconds: number;
   activeRules: string[];
+  /** Whether POST /incidents/:id/enrich can serve requests. */
+  aiEnrichmentEnabled: boolean;
 }
 
 /** One step of the audit trail. */
@@ -84,6 +96,7 @@ export class IncidentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly correlation: CorrelationService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -125,6 +138,11 @@ export class IncidentsService {
 
     return {
       ...this.toSummary(incident),
+      aiSummary: incident.aiSummary,
+      aiProbableRootCause: incident.aiProbableRootCause,
+      aiSuggestedActions: incident.aiSuggestedActions,
+      aiModel: incident.aiModel,
+      aiGeneratedAt: incident.aiGeneratedAt,
       alerts: incident.alerts,
       mergedChildren: incident.mergedChildren.map((child) => ({
         ...this.toSummary({ ...child, mergedChildren: [] }),
@@ -193,6 +211,13 @@ export class IncidentsService {
       mergedIncidents: merged,
       correlationWindowSeconds: this.correlation.windowSeconds,
       activeRules: this.correlation.ruleNames,
+      // Read from configuration rather than from EnrichmentService: the
+      // enrichment module already depends on this one, and asking it back
+      // would close the cycle.
+      aiEnrichmentEnabled: Boolean(
+        this.config.get<boolean>('enrichment.enabled') &&
+        this.config.get<string>('enrichment.apiKey'),
+      ),
     };
   }
 

@@ -140,6 +140,7 @@ export default function App() {
             evidence={evidence}
             loading={detailLoading}
             error={detailError}
+            aiEnabled={stats?.aiEnrichmentEnabled ?? false}
             onClose={closeDetail}
           />
         )}
