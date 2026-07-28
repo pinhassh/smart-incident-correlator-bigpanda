@@ -214,6 +214,18 @@ body {
   grid-template-columns: 220px minmax(0, 1fr) minmax(420px, 38%);
 }
 
+/*
+ * A grid item defaults to min-width:auto and refuses to shrink below its
+ * content. Without this the incident table keeps its full width when the detail
+ * panel opens and slides underneath it — the last-seen column becomes
+ * unreachable, because the page itself does not scroll horizontally. Let the
+ * track shrink, and scroll the table inside it instead.
+ */
+.incident-list {
+  min-width: 0;
+  overflow-x: auto;
+}
+
 /* --- Filter rail -------------------------------------------------------- */
 
 .filter-rail {
