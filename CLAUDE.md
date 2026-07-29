@@ -5,7 +5,7 @@ Notes for AI assistants working in this repository. Short and factual on purpose
 ## What this is
 
 A take-home exercise: reduce ~50 raw monitoring alerts into 19 incidents. Read
-[README.md](README.md) first, then [DESIGN.md](DESIGN.md) for the reasoning.
+[README.md](README.md) first.
 
 ## Ground rules
 
@@ -17,7 +17,6 @@ A take-home exercise: reduce ~50 raw monitoring alerts into 19 incidents. Read
   yields 50 incidents instead of 19. This is the easiest mistake to make here.
 - **`host` is deliberately excluded from the fingerprint.** Adding it looks like a bug fix and
   silently breaks the multi-host storm case.
-- **Repo content is English.** Code, comments, docs, commit messages.
 
 ## Getting it running
 
